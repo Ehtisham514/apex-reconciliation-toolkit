@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="description" content="Reconcile a supplier statement to the accounts payable ledger and trace missing invoices, credits and unapplied payments.">
+  <title>Vendor statement reconciliation | APEX</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workpaper</a>
+<header><div class="wrap mast"><a class="wordmark" href="../../index.html">APEX <span>/ Accounting &amp; Finance Hub</span></a><a href="https://github.com/Ehtisham514/apex-reconciliation-toolkit/blob/main/docs/VENDOR_STATEMENTS.md">Input guide ↗</a></div></header>
+<main class="wrap" id="main">
+  <div class="intro"><div><h1>Vendor statement<br>reconciliation</h1><p>Compare the supplier’s open items with your AP ledger, down to the invoice or credit that needs a second look.</p></div>
+    <div class="switch" aria-label="Data source"><button id="demo" type="button" aria-pressed="true">Worked example</button><button id="own" type="button" aria-pressed="false">Use my files</button></div>
+  </div>
+  <section id="importer" hidden aria-labelledby="import-title">
+    <h2 id="import-title">Import open items</h2>
+    <p class="muted">Use one entity, vendor, currency and reporting date. Enter the closing balances shown on the original reports. Your files are processed in this browser.</p>
+    <form id="imports">
+      <div class="sources">
+        <fieldset><legend>Supplier statement</legend><label for="sf">Open-item CSV</label><input id="sf" type="file" accept=".csv,text/csv" required><label for="sb">Statement closing balance</label><input id="sb" type="text" placeholder="e.g. 18400.00" inputmode="decimal" required><button class="textbtn" id="sample-s" type="button">Download example statement CSV</button></fieldset>
+        <fieldset><legend>AP ledger</legend><label for="lf">Open-item CSV</label><input id="lf" type="file" accept=".csv,text/csv" required><label for="lb">Ledger closing balance</label><input id="lb" type="text" placeholder="e.g. 18400.00" inputmode="decimal" required><button class="textbtn" id="sample-l" type="button">Download example ledger CSV</button></fieldset>
+      </div>
+      <details><summary>CSV columns and sign conventions</summary><code>entity,vendor,currency,as_of,document_date,type,reference,open_amount</code><p>Use YYYY-MM-DD dates. Enter remaining invoice amounts as positive and open credits or unapplied payments as negative. Export both reports at the same cutoff and use amounts with up to two decimals. Each file supports 5,000 items and 3 MiB.</p></details>
+      <div class="actions"><button class="primary" id="run" type="submit">Reconcile files</button><button id="clear" type="button">Clear files</button></div>
+    </form>
+  </section>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section id="result" aria-label="Reconciliation results" hidden>
+    <div class="result-heading"><div><span id="origin" class="origin"></span><h2 id="vendor"></h2><p id="scope"></p></div><div class="export"><button id="export" type="button">Export follow-up CSV ↓</button></div></div>
+    <div class="metrics"><div><span>Supplier statement</span><strong id="st"></strong></div><div><span>AP ledger</span><strong id="lt"></strong></div><div><span>Balance difference</span><strong id="diff"></strong></div><div class="exception-metric"><span>Open exceptions</span><strong id="count"></strong></div></div>
+    <p id="verdict"></p>
+    <div class="table-top"><h2>Document review</h2><label>Show <select id="view"><option value="exceptions">Exceptions</option><option value="matched">Matched documents</option><option value="all">All references</option></select></label></div>
+    <p class="muted" id="tallies"></p>
+    <div class="tablebox" tabindex="0" role="region" aria-label="Document review table"><table><thead><tr><th scope="col">Document</th><th scope="col">Supplier statement</th><th scope="col">AP ledger</th><th scope="col">Finding &amp; next action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="paging" hidden id="paging"><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div>
+  </section>
+  <noscript>Enable JavaScript to run the comparison in your browser.</noscript>
+</main>
+<footer class="wrap"><a href="../../index.html">← Accounting &amp; Finance Hub</a><span>APEX Accounting &amp; Solutions</span></footer>
+</body></html>

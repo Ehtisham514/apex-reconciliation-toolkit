@@ -19,10 +19,11 @@ Use this catalog to choose the right component and understand its output. A comp
 
 | Tool | What it does | Guide |
 |---|---|---|
+| [Vendor statement reconciliation](../tools/vendor-statement/index.html) | Checks source totals and compares open invoices, credits and unapplied payments. Exports source lines and follow-up actions. | [Worked example and limits](VENDOR_STATEMENTS.md) |
 | [Timesheet duplicate review](../tools/timesheet-review.html) | Counts exact cross-source duplicates once, flags overlaps and ambiguous repeats, and summarizes hours and gross USD earnings. | [Input format and limits](TIMESHEET_REVIEW.md) |
 | [Month-end close board](../tools/close-board.html) | Tracks tasks by entity and period, with owners, due dates, status and evidence references. Data remains in browser local storage. | [Usage and data handling](CLOSE_BOARD.md) |
 
-Both tools start blank and include no employee or business records. The timesheet tool does not calculate overtime or tax; the close board does not store evidence or enforce reviewer permissions.
+The timesheet and close board tools start blank and include no employee or business records. The timesheet tool does not calculate overtime or tax; the close board does not store evidence or enforce reviewer permissions.
 
 ## Integrated three-statement model
 

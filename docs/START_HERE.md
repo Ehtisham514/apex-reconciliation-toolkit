@@ -7,6 +7,7 @@ Choose the type of work below. **Browser** opens an interactive tool. **Excel** 
 | Area | Project | What you get | Open it |
 |---|---|---|---|
 | Bookkeeping and monthly close | Bank reconciliation | Match bank and ledger records and export items needing review. | [Browser](https://ehtisham514.github.io/apex-reconciliation-toolkit/apex-reconcile.html) |
+| Bookkeeping and monthly close | Vendor statement reconciliation | Find a missing invoice and credit even when the two balances agree. | [Try the $18,400 demo](https://ehtisham514.github.io/apex-reconciliation-toolkit/tools/vendor-statement/) · [CSV guide](VENDOR_STATEMENTS.md) |
 | Bookkeeping and monthly close | Accounts receivable and payable | Age open invoices and inspect balances by entity and currency. | [Browser workbench](https://ehtisham514.github.io/apex-reconciliation-toolkit/tools/accounting-workbench.html) |
 | Bookkeeping and monthly close | Timesheets and gross earnings | Count matching shifts once and flag partial overlaps. | [Browser](https://ehtisham514.github.io/apex-reconciliation-toolkit/tools/timesheet-review.html) |
 | Bookkeeping and monthly close | Client questions | Ask the owner about unexplained payments and trace each answer to a reviewed accounting action. | [Question sheet, examples and private review log](../templates/client-questions/README.md) |
