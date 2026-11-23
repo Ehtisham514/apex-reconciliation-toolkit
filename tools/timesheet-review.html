@@ -3,7 +3,7 @@
 </style></head><body><header class="top"><div class="wrap toprow"><div class="brand">APEX Accounting &amp; Finance Hub</div><div><a href="../index.html">Back to tools</a> · <a href="../docs/TIMESHEET_REVIEW.md">Input guide</a></div></div></header><main class="wrap main">
 <p style="color:var(--green);font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin:0">Payroll control</p><h1>Timesheet duplicate &amp; earnings review</h1><p class="lede">Compare records exported from multiple timekeeping accounts. Exact cross-source duplicates are counted once; partial overlaps and same-source repeats remain visible for review.</p>
 <section class="card"><h2>Load a combined CSV export</h2><div class="row"><label class="file">Choose CSV <input id="file" type="file" accept=".csv,text/csv"></label><button id="run" class="primary" disabled>Review timesheets</button><button id="demo" class="secondary">Try fictional overnight example</button><button id="export" class="secondary" disabled>Download review CSV</button></div><p class="note">Combine the exports and identify each source in the source column. The file is processed in this browser; it is not uploaded.</p><code>employee_id,employee_name,work_date,start_time,end_time,break_minutes,hourly_rate,source</code><p id="message" class="message" role="status">No file loaded.</p></section>
-<section id="results" class="hidden" aria-live="polite"><div id="metrics" class="metrics"></div><p id="scenario"></p><div class="alert">Hours are shift duration less the entered break. Earnings are gross estimates using the row's hourly rate in USD. This tool does not calculate overtime, taxes, deductions, or legal payroll requirements. Review flagged records before using the totals.</div><div class="title"><h2>Employee totals</h2></div><div class="tablewrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Shifts</th><th>Hours</th><th>Gross earnings</th><th>Flags</th></tr></thead><tbody id="employees"></tbody></table></div><div class="title"><h2>Record review</h2><span class="note">All source rows remain visible.</span></div><div class="tablewrap"><table><thead><tr><th>Row</th><th>Employee</th><th>Date</th><th>Time</th><th>Hours</th><th>Rate</th><th>Disposition / review note</th></tr></thead><tbody id="records"></tbody></table></div></section>
+<section id="results" class="hidden" aria-live="polite"><div id="metrics" class="metrics"></div><p id="scenario"></p><div class="alert">Hours are shift duration less the entered break. Earnings are gross estimates using the row's hourly rate in USD. This tool does not calculate overtime, taxes, deductions, or legal payroll requirements. For unpriced hours, check the flagged row’s hourly rate against the original records before using the earnings subtotal.</div><div class="title"><h2>Employee totals</h2></div><div class="tablewrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Shifts</th><th>Hours</th><th>Gross earnings</th><th>Flags</th></tr></thead><tbody id="employees"></tbody></table></div><div class="title"><h2>Record review</h2><span class="note">All source rows remain visible.</span></div><div class="tablewrap"><table><thead><tr><th>Row</th><th>Employee</th><th>Date</th><th>Time</th><th>Hours</th><th>Rate</th><th>Disposition / review note</th></tr></thead><tbody id="records"></tbody></table></div></section>
 <p class="foot">Keep original exports in your approved records system. Do not commit payroll exports or employee details to a public repository. This tool does not edit source files or post payroll.</p></main>
 <script>
 (function(){"use strict";var input=document.getElementById("file"),run=document.getElementById("run"),exportBtn=document.getElementById("export"),msg=document.getElementById("message"),records=[],finalRows=[],loadVersion=0;
@@ -69,10 +69,38 @@ var kept=parsed.filter(function(x){return x.disposition==="Included"});
 var emp=Object.create(null);
 var includedHours = kept.reduce((sum, shift) => sum + shift.minutes, 0) / 60;
 document.getElementById("scenario").textContent = overlapScenario(kept, includedHours);
-kept.forEach(function(x){var e=emp[x.id]||(emp[x.id]={id:x.id,name:x.name,shifts:0,minutes:0,earn:0,flags:0});e.shifts++;e.minutes+=x.minutes;if(x.rate!==null&&!x.rateConflict)e.earn+=x.minutes/60*x.rate;else if(x.rate===null)x.notes.push("Rate missing; earnings excluded.");if(x.notes.length)e.flags++});
-finalRows=bad.concat(parsed).sort(function(a,b){return a.raw.row-b.raw.row});var dup=parsed.filter(function(x){return x.disposition==="Exact duplicate removed"}).length,flag=finalRows.filter(function(x){return x.notes.length||x.errors.length}).length,hrs=kept.reduce(function(a,x){return a+x.minutes},0)/60,earn=kept.reduce(function(a,x){return a+(x.rate!==null&&!x.rateConflict?x.minutes/60*x.rate:0)},0);
-document.getElementById("metrics").innerHTML=[["Input rows",records.length],["Exact duplicates removed",dup],["Rows flagged",flag],["Included hours",hrs.toFixed(2)],["Gross earnings (USD)",earn.toLocaleString(undefined,{style:"currency",currency:"USD"})]].map(function(m){return '<div class="metric"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong></div>'}).join("");
-document.getElementById("employees").innerHTML=Object.values(emp).sort(function(a,b){return a.id.localeCompare(b.id)}).map(function(e){return "<tr><td>"+esc(e.id)+"</td><td>"+esc(e.name)+"</td><td>"+e.shifts+"</td><td>"+(e.minutes/60).toFixed(2)+"</td><td>"+e.earn.toLocaleString(undefined,{style:"currency",currency:"USD"})+"</td><td>"+e.flags+"</td></tr>"}).join("")||'<tr><td colspan="6">No valid rows.</td></tr>';
+function newPayTotal() {
+  return {earnings: 0, pricedMinutes: 0, unpricedMinutes: 0};
+}
+function formatPay(total) {
+  const amount = total.earnings.toLocaleString(undefined, {style: "currency", currency: "USD"});
+  if (!total.unpricedMinutes) return amount;
+  const coverage = (total.unpricedMinutes / 60).toFixed(2) + " hours unpriced";
+  return total.pricedMinutes ? amount + " subtotal · " + coverage : coverage;
+}
+const payTotal = newPayTotal();
+kept.forEach(function (shift) {
+  const employee = emp[shift.id] || (emp[shift.id] = {
+    id: shift.id, name: shift.name, shifts: 0, minutes: 0, pay: newPayTotal(), flags: 0
+  });
+  employee.shifts++;
+  employee.minutes += shift.minutes;
+  if (shift.rate === null) shift.notes.push("Rate missing; earnings excluded.");
+  if (shift.rate === null || shift.rateConflict) {
+    employee.pay.unpricedMinutes += shift.minutes;
+    payTotal.unpricedMinutes += shift.minutes;
+  } else {
+    const earnings = shift.minutes / 60 * shift.rate;
+    employee.pay.earnings += earnings;
+    payTotal.earnings += earnings;
+    employee.pay.pricedMinutes += shift.minutes;
+    payTotal.pricedMinutes += shift.minutes;
+  }
+  if (shift.notes.length) employee.flags++;
+});
+finalRows=bad.concat(parsed).sort(function(a,b){return a.raw.row-b.raw.row});var dup=parsed.filter(function(x){return x.disposition==="Exact duplicate removed"}).length,flag=finalRows.filter(function(x){return x.notes.length||x.errors.length}).length;
+document.getElementById("metrics").innerHTML=[["Input rows",records.length],["Exact duplicates removed",dup],["Rows flagged",flag],["Included hours",includedHours.toFixed(2)],["Gross earnings (USD)",kept.length ? formatPay(payTotal) : "No valid shifts"]].map(function(m){return '<div class="metric"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong></div>'}).join("");
+document.getElementById("employees").innerHTML=Object.values(emp).sort(function(a,b){return a.id.localeCompare(b.id)}).map(function(e){return "<tr><td>"+esc(e.id)+"</td><td>"+esc(e.name)+"</td><td>"+e.shifts+"</td><td>"+(e.minutes/60).toFixed(2)+"</td><td>"+esc(formatPay(e.pay))+"</td><td>"+e.flags+"</td></tr>"}).join("")||'<tr><td colspan="6">No valid rows.</td></tr>';
 document.getElementById("records").innerHTML=finalRows.map(function(x){var note=x.notes.concat(x.errors).join(" ");var cls=x.disposition==="Rejected"?"bad":x.disposition.indexOf("removed")>=0?"removed":note?"review":"";return "<tr><td>"+x.raw.row+"</td><td>"+esc(x.raw.employee_id)+" · "+esc(x.raw.employee_name)+"</td><td>"+esc(x.raw.work_date)+"</td><td>"+esc(x.raw.start_time)+"–"+esc(x.raw.end_time)+"</td><td>"+(x.minutes>=0?(x.minutes/60).toFixed(2):"—")+"</td><td>"+(x.rate===null?"—":esc(x.rate))+"</td><td><span class='status "+cls+"'>"+esc(x.disposition)+"</span>"+(note?"<br>"+esc(note):"")+"</td></tr>"}).join("");
 document.getElementById("results").classList.remove("hidden");exportBtn.disabled=false;msg.textContent="Review complete. Partial overlaps and ambiguous repeats remain for review."}
 exportBtn.addEventListener("click",function(){var h=["source_row","employee_id","employee_name","work_date","start_time","end_time","break_minutes","hourly_rate","source","hours","disposition","review_notes"],all=[h].concat(finalRows.map(function(x){return [x.raw.row,x.raw.employee_id,x.raw.employee_name,x.raw.work_date,x.raw.start_time,x.raw.end_time,x.raw.break_minutes,x.raw.hourly_rate,x.raw.source,x.minutes>=0?(x.minutes/60).toFixed(4):"",x.disposition,x.notes.concat(x.errors).join("; ")]})),csv=all.map(function(r){return r.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="timesheet-review.csv";a.click();URL.revokeObjectURL(a.href)});
