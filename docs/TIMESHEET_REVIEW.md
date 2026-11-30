@@ -28,6 +28,10 @@ Required columns, in this order or any order:
 - If end time is earlier than start time, the tool treats the shift as crossing midnight. Equal start and end times are rejected.
 - Invalid rows appear in the record review and are excluded from totals.
 
+## Check the downloaded hours
+
+Select **Download review CSV**. The `hours` column keeps the duration for each source row where it can be calculated. Sum `included_hours` to reproduce the on-screen included hours, rounding the sum to two decimal places. Removed copies and rejected rows contribute zero. Rows requiring an overlap decision still contribute their hours until you resolve them.
+
 ## Calculation limits
 
 Included hours equal shift duration less the entered break. Gross earnings equal included hours multiplied by the row's hourly rate. The tool does not calculate overtime, premiums, tax withholding, deductions, paid leave, or jurisdiction-specific wage requirements. It is not a payroll system and does not post or edit time records.

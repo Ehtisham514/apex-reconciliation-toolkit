@@ -16,7 +16,7 @@
 <details class="format"><summary>CSV format &amp; accounting assumptions</summary><p><code>id,party,invoice_date,due_date,amount,paid,currency,entity</code></p><p>Use amounts and payments as nonnegative values with up to two decimals; paid cannot exceed amount. <strong>Paid must already reflect your selected as-of date.</strong> This file has no dated payment history. Future invoice dates are excluded from aging but retained in the detailed export. Credits, overpayments and foreign-exchange conversion need separate review. Due today belongs in Current.</p><p>Use UTF-8 CSV, up to 5,000 rows and 3 MiB. Required IDs must be unique. Entity labels are normalized for case and repeated whitespace in summary grouping.</p><a class="button" href="../templates/ar_open_items.csv" download>Receivables example ↓</a> <a class="button" href="../templates/ap_open_items.csv" download>Payables example ↓</a></details>
 <div class="error" id="aging-error" role="alert" hidden></div></div>
 <div id="aging-empty" class="empty"><strong>A clear view of open items.</strong><br>Load one CSV or try the sample to see Current, 1–30, 31–60, 61–90 and 91+ day balances.</div>
-<section id="aging-result" aria-label="Aging results" hidden><div id="aging-metrics" class="metrics"></div><div class="panel"><div class="toolbar"><label>View<select id="aging-view"><option value="summary">Entity &amp; currency totals</option><option value="detail">All source items</option></select></label><p id="aging-context"></p></div><div class="table-wrap"><table><caption class="sr-only">Aging report</caption><thead id="aging-thead"></thead><tbody id="aging-tbody"></tbody></table></div><div class="pager"><span id="aging-page" role="status" aria-live="polite"></span><div><button class="button" id="aging-prev" type="button">Previous</button><button class="button" id="aging-next" type="button">Next</button></div></div></div><div class="exports"><button class="button" id="aging-export-summary" type="button">Export aging totals ↓</button><button class="button" id="aging-export-detail" type="button">Export every source item ↓</button></div><p class="footnote">Aging is based on the supplied snapshot. It does not confirm that invoices are collectible, payments are complete, or amounts agree to the general ledger.</p></section></section>
+<section id="aging-result" aria-label="Aging results" hidden><div id="aging-metrics" class="metrics"></div><div class="panel"><div class="toolbar"><label>View<select id="aging-view"><option value="summary">Entity &amp; currency totals</option><option value="overdue">Past due · oldest first</option><option value="detail">All source items</option></select></label><p id="aging-context"></p></div><div class="table-wrap"><table><caption class="sr-only">Aging report</caption><thead id="aging-thead"></thead><tbody id="aging-tbody"></tbody></table></div><div class="pager"><span id="aging-page" role="status" aria-live="polite"></span><div><button class="button" id="aging-prev" type="button">Previous</button><button class="button" id="aging-next" type="button">Next</button></div></div></div><div class="exports"><button class="button" id="aging-export-summary" type="button">Export aging totals ↓</button><button class="button" id="aging-export-detail" type="button">Export every source item ↓</button></div><p class="footnote">Aging is based on the supplied snapshot. It does not confirm that invoices are collectible, payments are complete, or amounts agree to the general ledger.</p></section></section>
 <section id="workspace-transfers" aria-labelledby="transfers-heading" hidden>
 <div class="panel panel-inner"><div class="heading"><div><h2 id="transfers-heading">See both sides of a transfer.</h2><p class="hint">Suggest pairs only when entities are reciprocal, references agree, amounts are opposite, and dates fit your window.</p></div><button class="button" id="transfers-demo" type="button">Try fictional sample ↗</button></div>
 <div class="inputs"><label class="field">Intercompany CSV<input id="transfers-file" type="file" accept=".csv,text/csv" aria-describedby="transfers-file-status"></label><label class="field">Allowed date difference<select id="transfers-days"><option value="0">Same day</option><option value="1">± 1 day</option><option value="2">± 2 days</option><option value="3" selected>± 3 days</option><option value="5">± 5 days</option><option value="7">± 7 days</option></select></label><button id="transfers-run" type="button" class="button primary" disabled>Review transfers →</button></div><div class="actions"><span class="status" id="transfers-file-status">No file loaded</span></div>
@@ -174,8 +174,10 @@
       }
       return { item, openCents, includedCents:future ? 0n : openCents, daysOverdue, bucket, status };
     });
-    return { asOf, rows, groups:[...groups.values()], openCount:rows.filter(r=>r.status==="OPEN_REVIEW_REQUIRED").length,
-      overdueCount:rows.filter(r=>r.status==="OPEN_REVIEW_REQUIRED" && r.daysOverdue>0).length,
+    const overdueRows = rows.filter(row => row.status === "OPEN_REVIEW_REQUIRED" && row.daysOverdue > 0)
+      .sort((a, b) => b.daysOverdue - a.daysOverdue || a.item.line - b.item.line);
+    return { asOf, rows, overdueRows, groups:[...groups.values()], openCount:rows.filter(r=>r.status==="OPEN_REVIEW_REQUIRED").length,
+      overdueCount:overdueRows.length,
       settledCount:rows.filter(r=>r.status==="SETTLED").length, futureCount:rows.filter(r=>r.status==="FUTURE_INVOICE_EXCLUDED").length };
   }
   function exportAging(report, summary=false) {
@@ -289,6 +291,14 @@
     metrics("aging",[["Open items",r.openCount,"Included at the selected date"],["Past due",r.overdueCount,"Open items beyond the due date"],["Settled items",r.settledCount,"Retained in the detailed report"],["Future invoices",r.futureCount,"Excluded from aging totals"]]);
     $("aging-context").textContent=`As of ${r.asOf} · ${$("aging-type").value==="ar"?"Receivables":"Payables"} · amounts remain separated by currency`;
     if($("aging-view").value==="summary")renderTable("aging",["Entity","Currency",...W.BUCKETS,"Total open"],r.groups.map(g=>[g.entity,g.currency,...W.BUCKETS.map(b=>pretty(g.totals[b])),pretty(g.openCents)]),[2,3,4,5,6,7]);
+    else if ($("aging-view").value === "overdue") {
+      const headers = ["ID / source line", "Party", "Entity", "Currency", "Due date", "Days past due", "Open amount"];
+      const rows = r.overdueRows.map(({item, daysOverdue, openCents}) => [
+        `${item.id} / ${item.line}`, item.party, item.entity, item.currency, item.dueDate, daysOverdue, pretty(openCents)
+      ]);
+      renderTable("aging", headers, rows, [5, 6]);
+      if (!rows.length) $("aging-tbody").rows[0].cells[0].textContent = "No open items were past due on " + r.asOf + ".";
+    }
     else renderTable("aging",["ID / source line","Party","Entity","Currency","Due date","Open amount","Aging","Status"],r.rows.map(x=>[`${x.item.id} / ${x.item.line}`,x.item.party,x.item.entity,x.item.currency,x.item.dueDate,pretty(x.openCents),x.status==="FUTURE_INVOICE_EXCLUDED"?"Excluded":x.status==="SETTLED"?"Settled":x.bucket,x.status.replaceAll("_"," ")]),[5]);
     $("aging-empty").hidden=true;$("aging-result").hidden=false;
   }
