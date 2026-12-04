@@ -141,7 +141,12 @@ try:
             changes = amount("Approved change orders (+/−)", "50000", "job_changes")
             actual = amount("Actual costs incurred to date", "400000", "job_actual")
         with right:
-            committed = amount("Remaining unincurred committed cost", "250000", "job_committed")
+            committed = amount(
+                "Remaining unincurred committed cost", "250000", "job_committed",
+                help="Subtract work already included in actual costs from the commitment. "
+                     "For example, a 50,000 subcontract with 20,000 incurred and 12,000 paid "
+                     "has 30,000 still to incur. The 8,000 bill still payable is already in actuals.",
+            )
             uncommitted = amount("Remaining uncommitted cost estimate", "100000", "job_uncommitted")
             reserve = percent("Contingency on remaining cost (%)", 10, "job_reserve", 0)
         result = cost_to_complete(contract, actual, committed, uncommitted, changes, reserve)

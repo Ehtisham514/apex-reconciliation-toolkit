@@ -77,7 +77,7 @@ def construction_estimate(lines: Sequence[ConstructionLine], overhead_rate="0", 
 
 def cost_to_complete(contract_value, actual_cost, remaining_committed_cost, remaining_uncommitted_cost,
                      approved_change_orders="0", contingency_rate="0"):
-    """Bottom-up forecast using unpaid/unincurred *remaining* commitments only.
+    """Bottom-up forecast using committed costs yet to be incurred.
 
     Approved change orders are signed additions/deductions to revenue. Pending
     variations are excluded. Retention, billing timing and cash flow are separate.

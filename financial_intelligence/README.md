@@ -92,6 +92,19 @@ The bottom-up project forecast uses:
 
 **Avoid double counting:** use only the unincurred remainder of commitments. Pending change orders are excluded until approved. Retention, revenue recognition, billing schedules and collection timing are not implemented by this calculation.
 
+#### How much of a purchase order is still to come?
+
+A fictional contractor has one $50,000 subcontract. At the forecast date, $20,000 of work is already in job costs. The contractor has paid $12,000 of that amount. How much goes in **Remaining unincurred committed cost**?
+
+| Project forecast input | Amount | Where it comes from |
+|---|---:|---|
+| Actual costs incurred to date | $20,000 | Recorded subcontract work, including the $8,000 still payable |
+| Remaining unincurred committed cost | $30,000 | $50,000 subcontract less $20,000 already in actuals |
+| Remaining uncommitted cost estimate | $0 | This example has no other work |
+| Contingency on remaining cost (%) | 0 | This example has no contingency allowance |
+
+To reproduce it, open **Project forecast** in the [local dashboard](RUN_ME.md). Enter $65,000 of original contract revenue and zero approved changes. Enter all amounts as plain numbers. **Projected final cost** is $50,000 ($20,000 + $30,000), leaving **projected profit** of $15,000. Using the $38,000 unpaid contract balance as the remaining commitment would count the $8,000 payable twice. Paying that bill changes cash and the payable. With the work and contract unchanged, the forecast final cost stays $50,000.
+
 Earned-value formulas follow the [NASA EVM reference card](https://www.nasa.gov/wp-content/uploads/2018/06/nasa-evm-reference-card.pdf): CV = EV − AC; SV = EV − PV; CPI = EV / AC; SPI = EV / PV; EAC = BAC / CPI; ETC = EAC − AC; VAC = BAC − EAC. The model requires cumulative PV, EV and AC for the same scope and date; PV/EV cannot exceed BAC. Undefined startup ratios return `None`. EAC assumes current cost efficiency continues. SPI is not a predicted finish date. The [NASA tutorial](https://www.nasa.gov/ocfo/ppc-corner/evm/tutorial/) explains the underlying planned/earned/actual distinction.
 
 ### Cash and operating forecast
