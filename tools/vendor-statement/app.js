@@ -55,13 +55,14 @@ function renderRows() {
     const status = element("strong", model.labels[finding.status], "status");
     status.dataset.matched = String(finding.status === "matched");
     action.append(status, element("small", finding.action));
-    tr.append(doc, sourceCell(finding.statement), sourceCell(finding.ledger), action);
+    const difference = element("td", money(finding.difference), "money");
+    tr.append(doc, sourceCell(finding.statement), sourceCell(finding.ledger), difference, action);
     body.append(tr);
   }
   if (!visible.length) {
     const tr = document.createElement("tr");
     const td = element("td", filter === "exceptions" ? "No open exceptions on the compared fields." : "No references in this view.");
-    td.colSpan = 4; tr.append(td); body.append(tr);
+    td.colSpan = 5; tr.append(td); body.append(tr);
   }
   byId("paging").hidden = all.length <= pageSize;
   byId("prev").disabled = page === 0;

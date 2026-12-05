@@ -11,6 +11,8 @@ The opening screen runs a fictional October close for Alder Works and Harbor Ind
 | INV-1097 | 5 | Absent from the imported open items | Obtain the invoice and verify posting date, vendor and approval. |
 | CR-021 | 6 | Absent from the imported open items | Obtain the credit note and verify recording or allocation. |
 
+The **Difference** column shows supplier statement less AP ledger for each reference. In the fictional example, INV-1097 contributes +$750 and CR-021 contributes −$750, giving a $0 total difference. Each item still needs review. Repeated references and date differences also remain exceptions when their net difference is zero.
+
 Choose **Matched documents** to see the other three references. **Export follow-up CSV** writes the exceptions, filenames, original line numbers, signed open amounts and suggested actions. If a group contains multiple records, the export includes each record on its own line.
 
 ## Reconcile your files

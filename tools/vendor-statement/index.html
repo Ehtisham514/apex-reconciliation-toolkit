@@ -36,7 +36,8 @@
     <p id="verdict"></p>
     <div class="table-top"><h2>Document review</h2><label>Show <select id="view"><option value="exceptions">Exceptions</option><option value="matched">Matched documents</option><option value="all">All references</option></select></label></div>
     <p class="muted" id="tallies"></p>
-    <div class="tablebox" tabindex="0" role="region" aria-label="Document review table"><table><thead><tr><th scope="col">Document</th><th scope="col">Supplier statement</th><th scope="col">AP ledger</th><th scope="col">Finding &amp; next action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="muted">Difference = supplier statement less AP ledger for each reference. Positive and negative differences can offset. A zero difference can still require review.</p>
+    <div class="tablebox" tabindex="0" role="region" aria-label="Document review table"><table><thead><tr><th scope="col">Document</th><th scope="col">Supplier statement</th><th scope="col">AP ledger</th><th scope="col">Difference</th><th scope="col">Finding &amp; next action</th></tr></thead><tbody id="rows"></tbody></table></div>
     <div class="paging" hidden id="paging"><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div>
   </section>
   <noscript>Enable JavaScript to run the comparison in your browser.</noscript>
